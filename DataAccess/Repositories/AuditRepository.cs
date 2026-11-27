@@ -39,6 +39,9 @@ public sealed class AuditRepository : IAuditRepository
         int pageSize,
         CancellationToken cancellationToken = default)
     {
+        var normalizedPageNumber = pageNumber < 1 ? 1 : pageNumber;
+        var normalizedPageSize = (pageSize < 1 || pageSize > 100) ? 15 : pageSize;
+
         return _connectionFactory.ExecuteWithRetryAsync(async connection =>
         {
             using var command = _connectionFactory.CreateStoredProcedureCommand(connection, "dbo.usp_AuditLogs_GetPaged");
@@ -46,8 +49,8 @@ public sealed class AuditRepository : IAuditRepository
             command.Parameters.Add(SqlParameterHelper.CreateNVarChar("@SearchTerm", searchTerm, 150));
             command.Parameters.Add(SqlParameterHelper.CreateNVarChar("@Severity", severity, 20));
             command.Parameters.Add(SqlParameterHelper.CreateNVarChar("@ActionType", actionType, 50));
-            command.Parameters.Add(SqlParameterHelper.CreateInt("@PageNumber", pageNumber));
-            command.Parameters.Add(SqlParameterHelper.CreateInt("@PageSize", pageSize));
+            command.Parameters.Add(SqlParameterHelper.CreateInt("@PageNumber", normalizedPageNumber));
+            command.Parameters.Add(SqlParameterHelper.CreateInt("@PageSize", normalizedPageSize));
 
             var totalCountParam = SqlParameterHelper.CreateIntOutput("@TotalCount");
             command.Parameters.Add(totalCountParam);
@@ -65,8 +68,8 @@ public sealed class AuditRepository : IAuditRepository
             return new PagedResult<AuditLog>
             {
                 Items = items,
-                PageNumber = pageNumber < 1 ? 1 : pageNumber,
-                PageSize = pageSize < 1 ? 15 : pageSize,
+                PageNumber = normalizedPageNumber,
+                PageSize = normalizedPageSize,
                 TotalCount = totalCount
             };
         }, cancellationToken);

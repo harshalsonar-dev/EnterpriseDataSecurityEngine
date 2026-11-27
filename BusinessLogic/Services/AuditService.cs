@@ -80,7 +80,17 @@ public sealed class AuditService : IAuditService
         int pageSize,
         CancellationToken cancellationToken = default)
     {
-        return _auditRepository.GetPagedAsync(searchTerm, severity, actionType, pageNumber, pageSize, cancellationToken);
+        var normalizedSearch = string.IsNullOrWhiteSpace(searchTerm) ? null : searchTerm.Trim();
+        var normalizedSeverity = string.IsNullOrWhiteSpace(severity) ? null : severity.Trim();
+        var normalizedActionType = string.IsNullOrWhiteSpace(actionType) ? null : actionType.Trim().ToUpperInvariant();
+
+        return _auditRepository.GetPagedAsync(
+            normalizedSearch,
+            normalizedSeverity,
+            normalizedActionType,
+            pageNumber,
+            pageSize,
+            cancellationToken);
     }
 
     public Task<IReadOnlyList<AuditLog>> GetRecentLogsAsync(

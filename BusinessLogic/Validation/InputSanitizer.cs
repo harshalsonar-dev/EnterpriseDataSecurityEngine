@@ -43,11 +43,6 @@ public static class InputSanitizer
 
         foreach (var ch in trimmed)
         {
-            if (ch == '\0' || char.IsControl(ch))
-            {
-                continue;
-            }
-
             if (char.IsWhiteSpace(ch))
             {
                 if (!prevSpace)
@@ -55,6 +50,11 @@ public static class InputSanitizer
                     sb.Append(' ');
                     prevSpace = true;
                 }
+                continue;
+            }
+
+            if (ch == '\0' || char.IsControl(ch))
+            {
                 continue;
             }
 

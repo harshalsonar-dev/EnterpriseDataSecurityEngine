@@ -54,6 +54,11 @@ public static class DataMaskingHelper
             return new string('*', trimmed.Length);
         }
 
+        if (trimmed.Length <= 8)
+        {
+            return $"{new string('•', trimmed.Length - 2)}{trimmed[^2..]}";
+        }
+
         return $"{trimmed[..2]}••••{trimmed[^4..]}";
     }
 }

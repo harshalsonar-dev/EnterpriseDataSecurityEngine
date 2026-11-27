@@ -24,6 +24,9 @@ public sealed class RecordRepository : IRecordRepository
         int pageSize,
         CancellationToken cancellationToken = default)
     {
+        var normalizedPageNumber = pageNumber < 1 ? 1 : pageNumber;
+        var normalizedPageSize = (pageSize < 1 || pageSize > 100) ? 10 : pageSize;
+
         return _connectionFactory.ExecuteWithRetryAsync(async connection =>
         {
             using var command = _connectionFactory.CreateStoredProcedureCommand(connection, "dbo.usp_Records_GetPaged");
@@ -33,8 +36,8 @@ public sealed class RecordRepository : IRecordRepository
             command.Parameters.Add(SqlParameterHelper.CreateNVarChar("@SearchTerm", searchTerm, 120));
             command.Parameters.Add(SqlParameterHelper.CreateNVarChar("@ClassificationLevel", classificationLevel, 30));
             command.Parameters.Add(SqlParameterHelper.CreateInt("@FilterDepartmentId", filterDepartmentId));
-            command.Parameters.Add(SqlParameterHelper.CreateInt("@PageNumber", pageNumber));
-            command.Parameters.Add(SqlParameterHelper.CreateInt("@PageSize", pageSize));
+            command.Parameters.Add(SqlParameterHelper.CreateInt("@PageNumber", normalizedPageNumber));
+            command.Parameters.Add(SqlParameterHelper.CreateInt("@PageSize", normalizedPageSize));
 
             var totalCountParam = SqlParameterHelper.CreateIntOutput("@TotalCount");
             command.Parameters.Add(totalCountParam);
@@ -52,8 +55,8 @@ public sealed class RecordRepository : IRecordRepository
             return new PagedResult<SensitiveRecord>
             {
                 Items = items,
-                PageNumber = pageNumber < 1 ? 1 : pageNumber,
-                PageSize = pageSize < 1 ? 10 : pageSize,
+                PageNumber = normalizedPageNumber,
+                PageSize = normalizedPageSize,
                 TotalCount = totalCount
             };
         }, cancellationToken);
