@@ -1,0 +1,135 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Security Operations Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge @(Model.IsAdmin ? "bg-danger-subtle text-danger-emphasis" : "bg-info-subtle text-info-emphasis")">
+                @(Model.IsAdmin ? "GLOBAL GOVERNANCE SCOPE" : $"ISOLATED DEPARTMENT: {Model.Stats.DepartmentCode}")
+            </span>
+            <span class="text-secondary small">Pure ADO.NET + Parameterized T-SQL</span>
+        </div>
+        <h1 class="h3 fw-bold mb-0">Enterprise Data Security &amp; Management Engine</h1>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a asp-controller="Records" asp-action="Create" class="btn btn-primary">+ New Protected Record</a>
+        <a asp-controller="Records" asp-action="Index" class="btn btn-outline-secondary">Browse Records</a>
+        @if (Model.IsAdmin)
+        {
+            <a asp-controller="Audit" asp-action="Index" class="btn btn-outline-warning">Audit Ledger</a>
+        }
+    </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card edse-kpi-card h-100">
+            <div class="card-body">
+                <div class="edse-xs text-uppercase text-secondary fw-semibold">Total Protected Records</div>
+                <div class="display-6 fw-bold my-2">@Model.Stats.TotalRecords</div>
+                <div class="small text-secondary">
+                    <span class="badge bg-warning-subtle text-warning-emphasis">@Model.Stats.HighSensitivityRecords</span> Confidential / Restricted
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card edse-kpi-card h-100">
+            <div class="card-body">
+                <div class="edse-xs text-uppercase text-secondary fw-semibold">Active Users</div>
+                <div class="display-6 fw-bold my-2">@Model.Stats.ActiveUsersCount</div>
+                <div class="small text-secondary">
+                    @(Model.IsAdmin ? "Across all enterprise departments" : $"Within {Model.Stats.DepartmentName}")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card edse-kpi-card h-100">
+            <div class="card-body">
+                <div class="edse-xs text-uppercase text-secondary fw-semibold">Security Audits</div>
+                <div class="display-6 fw-bold my-2">@Model.Stats.TotalAuditLogsCount</div>
+                <div class="small text-secondary">
+                    <span class="badge @(Model.Stats.SecurityAlertsCount > 0 ? "bg-danger-subtle text-danger-emphasis" : "bg-success-subtle text-success-emphasis")">
+                        @Model.Stats.SecurityAlertsCount Security Alerts
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card edse-kpi-card h-100">
+            <div class="card-body">
+                <div class="edse-xs text-uppercase text-secondary fw-semibold">Isolated Department</div>
+                <div class="h4 fw-bold my-2">@Model.Stats.DepartmentName</div>
+                <div class="small text-secondary">
+                    Code: <code class="edse-mono">@Model.Stats.DepartmentCode</code> &middot; Role: <strong>@Model.CurrentUserRole</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Audited Activity -->
+<div class="card edse-card shadow-sm">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3" style="border-color: var(--edse-border);">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Recent Security &amp; Transactional Audit Activity</h2>
+            <div class="edse-xs text-secondary">Every CRUD mutation commits alongside its AuditLog entry inside a single ACID SqlTransaction.</div>
+        </div>
+        @if (Model.IsAdmin)
+        {
+            <a asp-controller="Audit" asp-action="Index" class="btn btn-sm btn-outline-primary">View All Audits</a>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 edse-table">
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Severity</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Department</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentAudits.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-secondary">No recent audit events in your isolation scope.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var log in Model.RecentAudits)
+                    {
+                        var sevBadge = log.Severity switch
+                        {
+                            "SecurityAlert" => "bg-danger-subtle text-danger-emphasis",
+                            "Error" => "bg-danger text-white",
+                            "Warning" => "bg-warning-subtle text-warning-emphasis",
+                            _ => "bg-success-subtle text-success-emphasis"
+                        };
+                        <tr>
+                            <td class="edse-mono edse-xs text-nowrap">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><span class="badge @sevBadge">@log.Severity</span></td>
+                            <td class="edse-mono edse-xs fw-semibold">@log.ActionType</td>
+                            <td class="small">@(log.UserEmail ?? "Anonymous")</td>
+                            <td class="small">@(log.DepartmentName ?? "System")</td>
+                            <td class="small text-secondary">@log.Details</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

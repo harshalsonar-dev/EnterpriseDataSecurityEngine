@@ -1,0 +1,75 @@
+@model RecordViewModel
+@{
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="RecordCode" class="form-label small fw-semibold"></label>
+        <input asp-for="RecordCode" class="form-control edse-mono" placeholder="REC-FIN-1099" />
+        <span asp-validation-for="RecordCode" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="ClassificationLevel" class="form-label small fw-semibold"></label>
+        <select asp-for="ClassificationLevel" class="form-select">
+            <option value="Public">Public</option>
+            <option value="Internal">Internal</option>
+            <option value="Confidential">Confidential</option>
+            <option value="Restricted">Restricted</option>
+        </select>
+        <span asp-validation-for="ClassificationLevel" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="DepartmentId" class="form-label small fw-semibold"></label>
+        @if (isAdmin)
+        {
+            <select asp-for="DepartmentId" class="form-select">
+                <option value="">-- Select Department --</option>
+                @foreach (var dept in Model.AvailableDepartments)
+                {
+                    <option value="@dept.DepartmentId">@dept.DepartmentName (@dept.DepartmentCode)</option>
+                }
+            </select>
+            <span asp-validation-for="DepartmentId" class="text-danger small"></span>
+        }
+        else
+        {
+            <input type="hidden" asp-for="DepartmentId" />
+            <input type="text" class="form-control" value="@(Model.AvailableDepartments.FirstOrDefault()?.DepartmentName ?? Model.DepartmentName) (Isolated)" disabled />
+        }
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="FullName" class="form-label small fw-semibold"></label>
+        <input asp-for="FullName" class="form-control" placeholder="Subject full legal name" />
+        <span asp-validation-for="FullName" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="NationalIdOrRef" class="form-label small fw-semibold"></label>
+        <input asp-for="NationalIdOrRef" class="form-control edse-mono" placeholder="TAX-884-21-9043" />
+        <span asp-validation-for="NationalIdOrRef" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="ContactEmail" class="form-label small fw-semibold"></label>
+        <input asp-for="ContactEmail" class="form-control" placeholder="subject@domain.com" />
+        <span asp-validation-for="ContactEmail" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="ContactPhone" class="form-label small fw-semibold"></label>
+        <input asp-for="ContactPhone" class="form-control edse-mono" placeholder="+1-212-555-0148" />
+        <span asp-validation-for="ContactPhone" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Notes" class="form-label small fw-semibold"></label>
+        <textarea asp-for="Notes" rows="3" class="form-control" placeholder="Compliance context, retention scope, or custody notes..."></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+    </div>
+</div>

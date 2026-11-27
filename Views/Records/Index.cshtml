@@ -1,0 +1,220 @@
+@model RecordListViewModel
+@{
+    ViewData["Title"] = "Sensitive Records Vault";
+    var records = Model.Records;
+    var startItem = records.TotalCount == 0 ? 0 : ((records.PageNumber - 1) * records.PageSize) + 1;
+    var endItem = Math.Min(records.PageNumber * records.PageSize, records.TotalCount);
+}
+
+<form id="edseCsrfForm" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge @(Model.IsAdmin ? "bg-danger-subtle text-danger-emphasis" : "bg-info-subtle text-info-emphasis")">
+                @(Model.IsAdmin ? "ADMIN: ALL DEPARTMENTS" : $"ISOLATED TO: {Model.CurrentUserDepartmentName}")
+            </span>
+            <span class="text-secondary small">Server-Side Paging &amp; Parameterized Filtering</span>
+        </div>
+        <h1 class="h3 fw-bold mb-0">Protected Records Data Grid</h1>
+    </div>
+
+    <a asp-action="Create" class="btn btn-primary fw-semibold">+ Create Protected Record</a>
+</div>
+
+<!-- Server-Side Search & Filter Toolbar -->
+<div class="card edse-card shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="searchTerm" class="form-label small fw-semibold">Search Records</label>
+                <input type="text" id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control"
+                       placeholder="Code, full name, email, or ref..." />
+            </div>
+
+            <div class="col-md-3">
+                <label for="classificationLevel" class="form-label small fw-semibold">Classification</label>
+                <select id="classificationLevel" name="classificationLevel" class="form-select">
+                    <option value="">All Classifications</option>
+                    @foreach (var level in new[] { "Public", "Internal", "Confidential", "Restricted" })
+                    {
+                        <option value="@level" selected="@(Model.ClassificationLevel == level)">@level</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="filterDepartmentId" class="form-label small fw-semibold">Department Isolation</label>
+                @if (Model.IsAdmin)
+                {
+                    <select id="filterDepartmentId" name="filterDepartmentId" class="form-select">
+                        <option value="">All Departments</option>
+                        @foreach (var dept in Model.Departments)
+                        {
+                            <option value="@dept.DepartmentId" selected="@(Model.FilterDepartmentId == dept.DepartmentId)">
+                                @dept.DepartmentName (@dept.DepartmentCode)
+                            </option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <input type="text" class="form-control" value="@Model.CurrentUserDepartmentName (Locked)" disabled />
+                }
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Custom Enterprise Data Grid -->
+<div class="card edse-card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 edse-table">
+            <thead>
+                <tr>
+                    <th>Record Code</th>
+                    <th>Subject</th>
+                    <th>Classification</th>
+                    <th>Department</th>
+                    <th>Protected Contact (Masked)</th>
+                    <th>ID / Ref (Masked)</th>
+                    <th>Updated (UTC)</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (records.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-secondary">
+                            No protected records matched your current filter within your isolation boundary.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in records.Items)
+                    {
+                        var classBadge = item.ClassificationLevel switch
+                        {
+                            "Restricted" => "bg-danger-subtle text-danger-emphasis",
+                            "Confidential" => "bg-warning-subtle text-warning-emphasis",
+                            "Internal" => "bg-info-subtle text-info-emphasis",
+                            _ => "bg-secondary-subtle text-secondary-emphasis"
+                        };
+                        var maskedEmail = DataMaskingHelper.MaskEmail(item.ContactEmail);
+                        var maskedPhone = DataMaskingHelper.MaskPhone(item.ContactPhone);
+                        var maskedRef = DataMaskingHelper.MaskReference(item.NationalIdOrRef);
+
+                        <tr data-reveal-container>
+                            <td class="edse-mono fw-semibold small text-nowrap">@item.RecordCode</td>
+                            <td>
+                                <div class="fw-semibold small">@item.FullName</div>
+                                <div class="edse-xs text-secondary">By @item.CreatedByName</div>
+                            </td>
+                            <td><span class="badge @classBadge">@item.ClassificationLevel</span></td>
+                            <td>
+                                <span class="badge bg-primary-subtle text-primary-emphasis">@item.DepartmentCode</span>
+                                <span class="edse-xs text-secondary d-block mt-1">@item.DepartmentName</span>
+                            </td>
+                            <td class="small">
+                                <div class="edse-mono edse-xs edse-masked-value js-pii-email" data-record-id="@item.RecordId" data-masked="@maskedEmail">@maskedEmail</div>
+                                <div class="edse-mono edse-xs text-secondary edse-masked-value js-pii-phone" data-record-id="@item.RecordId" data-masked="@maskedPhone">@maskedPhone</div>
+                            </td>
+                            <td class="edse-mono edse-xs edse-masked-value js-pii-ref" data-record-id="@item.RecordId" data-masked="@maskedRef">@maskedRef</td>
+                            <td class="edse-mono edse-xs text-nowrap">@item.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-info js-reveal-btn"
+                                        data-record-id="@item.RecordId" data-revealed="false"
+                                        title="Audited PII reveal">Reveal</button>
+                                <a asp-action="Details" asp-route-id="@item.RecordId" class="btn btn-sm btn-outline-secondary">Details</a>
+                                <a asp-action="Edit" asp-route-id="@item.RecordId" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal" data-bs-target="#deleteRecordModal"
+                                        data-record-id="@item.RecordId" data-record-code="@item.RecordCode">Delete</button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination Footer -->
+    <div class="card-footer bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3" style="border-color: var(--edse-border);">
+        <div class="small text-secondary">
+            Showing <strong>@startItem</strong>&ndash;<strong>@endItem</strong> of <strong>@records.TotalCount</strong> records
+        </div>
+
+        @if (records.TotalPages > 1)
+        {
+            <nav aria-label="Records pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(records.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link" asp-action="Index"
+                           asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-classificationLevel="@Model.ClassificationLevel"
+                           asp-route-filterDepartmentId="@Model.FilterDepartmentId"
+                           asp-route-page="@(records.PageNumber - 1)"
+                           asp-route-pageSize="@records.PageSize">Previous</a>
+                    </li>
+
+                    @for (int p = 1; p <= records.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == records.PageNumber ? "active" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-searchTerm="@Model.SearchTerm"
+                               asp-route-classificationLevel="@Model.ClassificationLevel"
+                               asp-route-filterDepartmentId="@Model.FilterDepartmentId"
+                               asp-route-page="@p"
+                               asp-route-pageSize="@records.PageSize">@p</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(records.HasNextPage ? "" : "disabled")">
+                        <a class="page-link" asp-action="Index"
+                           asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-classificationLevel="@Model.ClassificationLevel"
+                           asp-route-filterDepartmentId="@Model.FilterDepartmentId"
+                           asp-route-page="@(records.PageNumber + 1)"
+                           asp-route-pageSize="@records.PageSize">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<!-- Secure Delete Confirmation Modal -->
+<div class="modal fade" id="deleteRecordModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content edse-card">
+            <div class="modal-header" style="border-color: var(--edse-border);">
+                <h5 class="modal-title fw-bold" id="deleteModalLabel">Confirm Protected Record Archival</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">
+                    Are you sure you want to soft-delete record <strong class="edse-mono" id="deleteModalRecordCode"></strong>?
+                </p>
+                <p class="small text-secondary mb-0">
+                    The record deactivation and corresponding <code class="edse-mono">RECORD_DELETED</code> audit entry will execute inside a single ACID <code class="edse-mono">SqlTransaction</code>.
+                </p>
+            </div>
+            <div class="modal-footer" style="border-color: var(--edse-border);">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteRecordForm" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Confirm Soft Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

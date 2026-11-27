@@ -1,0 +1,35 @@
+@model RecordViewModel
+@{
+    ViewData["Title"] = $"Edit {Model.RecordCode}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <span class="badge bg-warning-subtle text-warning-emphasis mb-1">ACID TRANSACTIONAL UPDATE</span>
+                <h1 class="h3 fw-bold mb-0">Edit Record <span class="edse-mono">@Model.RecordCode</span></h1>
+            </div>
+            <a asp-action="Index" class="btn btn-outline-secondary">Back to Grid</a>
+        </div>
+
+        <div class="card edse-card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Edit" asp-route-id="@Model.RecordId" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="RecordId" />
+                    <partial name="_RecordFormFields" model="Model" />
+
+                    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top" style="border-color: var(--edse-border) !important;">
+                        <a asp-action="Details" asp-route-id="@Model.RecordId" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary fw-semibold">Update &amp; Commit Audit</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

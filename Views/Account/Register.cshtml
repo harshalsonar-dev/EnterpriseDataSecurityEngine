@@ -1,0 +1,74 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Register Account";
+}
+
+<div class="row justify-content-center py-3">
+    <div class="col-lg-6">
+        <div class="card edse-card shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <span class="badge bg-primary-subtle text-primary-emphasis mb-2">ONBOARDING WORKFLOW</span>
+                <h1 class="h3 fw-bold mb-1">Create Standard User Account</h1>
+                <p class="text-secondary small mb-4">
+                    New registrations are assigned <code class="edse-mono">StandardUser</code> RBAC scope and strictly isolated to their selected department.
+                </p>
+
+                <form asp-action="Register" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label small fw-semibold"></label>
+                        <input asp-for="FullName" class="form-control" placeholder="e.g., Jordan Vance" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label small fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" placeholder="j.vance@enterprise-sec.local" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DepartmentId" class="form-label small fw-semibold"></label>
+                        <select asp-for="DepartmentId" class="form-select">
+                            <option value="">-- Select Isolation Department --</option>
+                            @foreach (var dept in Model.AvailableDepartments)
+                            {
+                                <option value="@dept.DepartmentId">@dept.DepartmentName (@dept.DepartmentCode)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="DepartmentId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label small fw-semibold"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label small fw-semibold"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded border mb-4 edse-xs text-secondary" style="border-color: var(--edse-border) !important;">
+                        <strong>Password Policy:</strong> Minimum 10 characters, including at least one uppercase letter, lowercase letter, digit, and special character (no spaces).
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Register &amp; Audit Account</button>
+                </form>
+
+                <div class="text-center mt-3 small">
+                    Already registered? <a asp-action="Login" class="text-decoration-none">Sign in here</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

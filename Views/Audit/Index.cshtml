@@ -1,0 +1,148 @@
+@model AuditLogListViewModel
+@{
+    ViewData["Title"] = "Security Audit Ledger";
+    var logs = Model.Logs;
+    var startItem = logs.TotalCount == 0 ? 0 : ((logs.PageNumber - 1) * logs.PageSize) + 1;
+    var endItem = Math.Min(logs.PageNumber * logs.PageSize, logs.TotalCount);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-danger-subtle text-danger-emphasis mb-1">ADMIN GOVERNANCE ONLY</span>
+        <h1 class="h3 fw-bold mb-0">Immutable Security &amp; Audit Ledger</h1>
+    </div>
+    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">Back to Dashboard</a>
+</div>
+
+<div class="card edse-card shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label for="searchTerm" class="form-label small fw-semibold">Search Ledger</label>
+                <input type="text" id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control"
+                       placeholder="Actor email, action, entity, or details..." />
+            </div>
+
+            <div class="col-md-3">
+                <label for="severity" class="form-label small fw-semibold">Severity</label>
+                <select id="severity" name="severity" class="form-select">
+                    <option value="">All Severities</option>
+                    @foreach (var sev in new[] { "Info", "Warning", "SecurityAlert", "Error" })
+                    {
+                        <option value="@sev" selected="@(Model.Severity == sev)">@sev</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label for="actionType" class="form-label small fw-semibold">Action Type</label>
+                <input type="text" id="actionType" name="actionType" value="@Model.ActionType" class="form-control edse-mono"
+                       placeholder="e.g. LOGIN_FAILED" />
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card edse-card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 edse-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>Severity</th>
+                    <th>Action</th>
+                    <th>Actor &amp; Role</th>
+                    <th>Department</th>
+                    <th>Entity</th>
+                    <th>IP</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (logs.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-secondary">No audit entries match the selected filters.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var log in logs.Items)
+                    {
+                        var sevBadge = log.Severity switch
+                        {
+                            "SecurityAlert" => "bg-danger-subtle text-danger-emphasis",
+                            "Error" => "bg-danger text-white",
+                            "Warning" => "bg-warning-subtle text-warning-emphasis",
+                            _ => "bg-success-subtle text-success-emphasis"
+                        };
+                        <tr>
+                            <td class="edse-mono edse-xs text-secondary">#@log.AuditLogId</td>
+                            <td class="edse-mono edse-xs text-nowrap">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><span class="badge @sevBadge">@log.Severity</span></td>
+                            <td class="edse-mono edse-xs fw-semibold text-nowrap">@log.ActionType</td>
+                            <td class="small">
+                                <div>@(log.UserEmail ?? "Anonymous")</div>
+                                @if (!string.IsNullOrEmpty(log.UserRole))
+                                {
+                                    <div class="edse-xs text-secondary">@log.UserRole</div>
+                                }
+                            </td>
+                            <td class="small">@(log.DepartmentName ?? "Global")</td>
+                            <td class="edse-mono edse-xs text-nowrap">@log.EntityName @(log.EntityId is not null ? $"#{log.EntityId}" : "")</td>
+                            <td class="edse-mono edse-xs text-secondary">@(log.IpAddress ?? "—")</td>
+                            <td class="small text-secondary">@log.Details</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3" style="border-color: var(--edse-border);">
+        <div class="small text-secondary">
+            Showing <strong>@startItem</strong>&ndash;<strong>@endItem</strong> of <strong>@logs.TotalCount</strong> audit records
+        </div>
+
+        @if (logs.TotalPages > 1)
+        {
+            <nav aria-label="Audit pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(logs.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link" asp-action="Index"
+                           asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-severity="@Model.Severity"
+                           asp-route-actionType="@Model.ActionType"
+                           asp-route-page="@(logs.PageNumber - 1)"
+                           asp-route-pageSize="@logs.PageSize">Previous</a>
+                    </li>
+                    @for (int p = 1; p <= logs.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == logs.PageNumber ? "active" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-searchTerm="@Model.SearchTerm"
+                               asp-route-severity="@Model.Severity"
+                               asp-route-actionType="@Model.ActionType"
+                               asp-route-page="@p"
+                               asp-route-pageSize="@logs.PageSize">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(logs.HasNextPage ? "" : "disabled")">
+                        <a class="page-link" asp-action="Index"
+                           asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-severity="@Model.Severity"
+                           asp-route-actionType="@Model.ActionType"
+                           asp-route-page="@(logs.PageNumber + 1)"
+                           asp-route-pageSize="@logs.PageSize">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

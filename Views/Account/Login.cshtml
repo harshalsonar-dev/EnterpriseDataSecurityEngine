@@ -1,0 +1,110 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Secure Sign In";
+}
+
+<div class="row justify-content-center align-items-stretch g-4 py-3">
+    <div class="col-lg-5">
+        <div class="card edse-card shadow-sm h-100">
+            <div class="card-body p-4 p-md-5">
+                <div class="mb-4">
+                    <span class="badge bg-primary-subtle text-primary-emphasis mb-2">ZERO-TRUST PORTAL</span>
+                    <h1 class="h3 fw-bold mb-1">Enterprise Sign In</h1>
+                    <p class="text-secondary small mb-0">Authenticate to access your department-isolated workspace.</p>
+                </div>
+
+                <form asp-action="Login" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label small fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="username" placeholder="name@enterprise-sec.local" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label small fw-semibold"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="Enter your password" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div class="form-check">
+                            <input asp-for="RememberMe" class="form-check-input" />
+                            <label asp-for="RememberMe" class="form-check-label small"></label>
+                        </div>
+                        <a asp-action="Register" class="small text-decoration-none">Create new account</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Sign In Securely</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card edse-card shadow-sm h-100">
+            <div class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
+                <div>
+                    <span class="badge bg-info-subtle text-info-emphasis mb-2">ISOLATION SANDBOX ACCOUNTS</span>
+                    <h2 class="h5 fw-bold mb-2">Seeded RBAC &amp; Department Test Profiles</h2>
+                    <p class="text-secondary small mb-4">
+                        Use these seeded accounts (hashed with <code class="edse-mono">BCrypt.Net-Next</code> work factor 11) to test cross-department isolation and audit logging.
+                    </p>
+
+                    <div class="vstack gap-3">
+                        <div class="p-3 rounded border" style="border-color: var(--edse-border) !important;">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-semibold small">Security Admin <span class="badge bg-danger-subtle text-danger-emphasis ms-1">Admin</span></div>
+                                    <div class="edse-mono edse-xs text-secondary mt-1">admin@enterprise-sec.local</div>
+                                    <div class="edse-mono edse-xs text-secondary">Admin@Secure2026!</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary js-demo-fill"
+                                        data-email="admin@enterprise-sec.local" data-password="Admin@Secure2026!">Use</button>
+                            </div>
+                            <div class="edse-xs text-secondary mt-2">Full cross-department visibility + global Audit Ledger access.</div>
+                        </div>
+
+                        <div class="p-3 rounded border" style="border-color: var(--edse-border) !important;">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-semibold small">Finance Analyst <span class="badge bg-info-subtle text-info-emphasis ms-1">StandardUser</span></div>
+                                    <div class="edse-mono edse-xs text-secondary mt-1">finance.analyst@enterprise-sec.local</div>
+                                    <div class="edse-mono edse-xs text-secondary">Finance@User2026!</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary js-demo-fill"
+                                        data-email="finance.analyst@enterprise-sec.local" data-password="Finance@User2026!">Use</button>
+                            </div>
+                            <div class="edse-xs text-secondary mt-2">Strictly isolated to <strong>Finance &amp; Treasury (FIN)</strong>.</div>
+                        </div>
+
+                        <div class="p-3 rounded border" style="border-color: var(--edse-border) !important;">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-semibold small">HR Specialist <span class="badge bg-info-subtle text-info-emphasis ms-1">StandardUser</span></div>
+                                    <div class="edse-mono edse-xs text-secondary mt-1">hr.specialist@enterprise-sec.local</div>
+                                    <div class="edse-mono edse-xs text-secondary">Hr@User2026!</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary js-demo-fill"
+                                        data-email="hr.specialist@enterprise-sec.local" data-password="Hr@User2026!">Use</button>
+                            </div>
+                            <div class="edse-xs text-secondary mt-2">Strictly isolated to <strong>Human Resources (HRD)</strong>.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top edse-xs text-secondary" style="border-color: var(--edse-border) !important;">
+                    Brute-force protection locks accounts for 15 minutes after 5 failed password attempts and records a <span class="text-danger fw-semibold">SecurityAlert</span>.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

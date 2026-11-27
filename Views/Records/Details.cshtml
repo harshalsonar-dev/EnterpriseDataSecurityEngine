@@ -1,0 +1,75 @@
+@model RecordViewModel
+@{
+    ViewData["Title"] = $"Record {Model.RecordCode}";
+    var maskedEmail = DataMaskingHelper.MaskEmail(Model.ContactEmail);
+    var maskedPhone = DataMaskingHelper.MaskPhone(Model.ContactPhone);
+    var maskedRef = DataMaskingHelper.MaskReference(Model.NationalIdOrRef);
+}
+
+<form id="edseCsrfForm" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+<div class="row justify-content-center" data-reveal-container>
+    <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <span class="badge bg-info-subtle text-info-emphasis mb-1">@Model.DepartmentName (@Model.DepartmentCode)</span>
+                <h1 class="h3 fw-bold mb-0">
+                    <span class="edse-mono">@Model.RecordCode</span> &mdash; @Model.FullName
+                </h1>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-info js-reveal-btn"
+                        data-record-id="@Model.RecordId" data-revealed="false">Reveal</button>
+                <a asp-action="Edit" asp-route-id="@Model.RecordId" class="btn btn-outline-primary">Edit</a>
+                <a asp-action="Index" class="btn btn-outline-secondary">Back to Grid</a>
+            </div>
+        </div>
+
+        <div class="card edse-card shadow-sm">
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="edse-xs text-uppercase text-secondary fw-semibold">Classification</div>
+                        <div class="mt-1 fw-semibold">@Model.ClassificationLevel</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="edse-xs text-uppercase text-secondary fw-semibold">National ID / Reference</div>
+                        <div class="mt-1 edse-mono js-pii-ref" data-record-id="@Model.RecordId" data-masked="@maskedRef">@maskedRef</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="edse-xs text-uppercase text-secondary fw-semibold">Isolation Department</div>
+                        <div class="mt-1">@Model.DepartmentName (@Model.DepartmentCode)</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="edse-xs text-uppercase text-secondary fw-semibold">Contact Email (Masked by Default)</div>
+                        <div class="mt-1 edse-mono js-pii-email" data-record-id="@Model.RecordId" data-masked="@maskedEmail">@maskedEmail</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="edse-xs text-uppercase text-secondary fw-semibold">Contact Phone (Masked by Default)</div>
+                        <div class="mt-1 edse-mono js-pii-phone" data-record-id="@Model.RecordId" data-masked="@maskedPhone">@maskedPhone</div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="edse-xs text-uppercase text-secondary fw-semibold">Security Notes</div>
+                        <div class="mt-1 p-3 rounded border small" style="border-color: var(--edse-border) !important;">
+                            @(string.IsNullOrWhiteSpace(Model.Notes) ? "No additional security notes recorded." : Model.Notes)
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="edse-xs text-uppercase text-secondary fw-semibold">Created By / Timestamp (UTC)</div>
+                        <div class="small mt-1">@Model.CreatedByName &middot; <span class="edse-mono">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="edse-xs text-uppercase text-secondary fw-semibold">Last Updated By / Timestamp (UTC)</div>
+                        <div class="small mt-1">@(Model.UpdatedByName ?? Model.CreatedByName) &middot; <span class="edse-mono">@Model.UpdatedAt.ToString("yyyy-MM-dd HH:mm:ss")</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
